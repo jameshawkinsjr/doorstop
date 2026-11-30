@@ -8,8 +8,8 @@ Work is tracked in Handoff, project **POMO** (Doorstop).
 - Keep README.md and this file in step with the change, in the same commit.
 - Run `swift test` and `./build.sh` before committing.
 - Don't run `scripts/release.sh` to try something out without a throwaway `DOORSTOP_RELEASES` (it publishes to the real releases folder and pushes a git tag). Releases are run by hand; Handoff doesn't run it after a merge.
-- Keep the bundle id `com.jameshawkins.Doorstop`: the updater refuses an image whose app has another one.
-- The app was called Pomodoro Timer (`com.jameshawkins.PomodoroTimer`, releases in `~/Library/Application Support/Pomodoro Timer/releases`) until POMO-4. Those installs don't update across the rename. By hand: turn off Pomodoro Timer's Launch at Login and quit it; with Doorstop not running, `defaults export com.jameshawkins.PomodoroTimer - | defaults import com.jameshawkins.Doorstop -`; open Doorstop and turn Launch at Login on (it's registered per bundle id); delete Pomodoro Timer.app and `~/Library/Caches/Pomodoro Timer`. A named-network rule needs Location permission granted again.
+- Keep the bundle id `io.devonshirelabs.doorstop` (Devonshire Labs apps use `io.devonshirelabs.<app>`): the updater refuses an image whose app has another one, and the id can't change after the first App Store upload.
+- The app was called Pomodoro Timer (`com.jameshawkins.PomodoroTimer`, releases in `~/Library/Application Support/Pomodoro Timer/releases`) until POMO-4, then had the bundle id `com.jameshawkins.Doorstop` until it moved to `io.devonshirelabs.doorstop`. Installs with an old id don't update across either change. By hand: turn off the old app's Launch at Login and quit it; with the new Doorstop not running, `defaults export <old id> - | defaults import io.devonshirelabs.doorstop -`; open Doorstop and turn Launch at Login on (it's registered per bundle id); delete the old app (and, for Pomodoro Timer, `~/Library/Caches/Pomodoro Timer`). A named-network rule needs Location permission granted again.
 
 ## How things work
 
