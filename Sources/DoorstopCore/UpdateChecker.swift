@@ -3,7 +3,7 @@ import Foundation
 
 /// A published build, as `latest.json` in the releases folder describes it:
 ///
-///     { "version": "1.0.0", "build": 42, "file": "Pomodoro-Timer-1.0.0-42.dmg",
+///     { "version": "1.0.0", "build": 42, "file": "Doorstop-1.0.0-42.dmg",
 ///       "sha256": "…64 hex digits…", "publishedAt": "2026-01-02T03:04:05Z", "notes": "…" }
 ///
 /// `scripts/release.sh` writes it beside the disk image.
@@ -54,11 +54,11 @@ public enum UpdateError: Error, LocalizedError, Equatable, Sendable {
 /// Releases in a folder on this Mac: `latest.json` and the disk images it names.
 /// `scripts/release.sh` puts them there; Handoff runs it after each merge.
 public struct ReleaseFolder: Sendable {
-    /// `POMODORO_RELEASES`, else `~/Library/Application Support/Pomodoro Timer/releases`. release.sh picks the same.
+    /// `DOORSTOP_RELEASES`, else `~/Library/Application Support/Doorstop/releases`. release.sh picks the same.
     public static var defaultURL: URL {
-        if let path = ProcessInfo.processInfo.environment["POMODORO_RELEASES"] { return URL(fileURLWithPath: path, isDirectory: true) }
+        if let path = ProcessInfo.processInfo.environment["DOORSTOP_RELEASES"] { return URL(fileURLWithPath: path, isDirectory: true) }
         return FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Pomodoro Timer/releases", isDirectory: true)
+            .appendingPathComponent("Doorstop/releases", isDirectory: true)
     }
 
     public let url: URL

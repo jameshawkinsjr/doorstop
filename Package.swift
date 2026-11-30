@@ -2,13 +2,13 @@
 import PackageDescription
 
 let package = Package(
-    name: "PomodoroTimer",
+    name: "Doorstop",
     platforms: [.macOS(.v13)],
     targets: [
         // Finding and verifying updates, without AppKit, so `swift test` can cover it.
-        .target(name: "PomodoroTimerCore", path: "Sources/PomodoroTimerCore"),
-        .executableTarget(name: "PomodoroTimer", dependencies: ["PomodoroTimerCore"], path: "Sources/PomodoroTimer"),
-        .testTarget(name: "PomodoroTimerTests", dependencies: ["PomodoroTimer"], path: "Tests/PomodoroTimerTests"),
-        .testTarget(name: "PomodoroTimerCoreTests", dependencies: ["PomodoroTimerCore"], path: "Tests/PomodoroTimerCoreTests"),
+        .target(name: "DoorstopCore", path: "Sources/DoorstopCore"),
+        .executableTarget(name: "Doorstop", dependencies: ["DoorstopCore"], path: "Sources/Doorstop"),
+        .testTarget(name: "DoorstopTests", dependencies: ["Doorstop"], path: "Tests/DoorstopTests"),
+        .testTarget(name: "DoorstopCoreTests", dependencies: ["DoorstopCore"], path: "Tests/DoorstopCoreTests"),
     ]
 )

@@ -3,13 +3,13 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleName</key>
-    <string>Pomodoro Timer</string>
+    <string>Doorstop</string>
     <key>CFBundleDisplayName</key>
-    <string>Pomodoro Timer</string>
+    <string>Doorstop</string>
     <key>CFBundleIdentifier</key>
-    <string>com.jameshawkins.PomodoroTimer</string>
+    <string>com.jameshawkins.Doorstop</string>
     <key>CFBundleExecutable</key>
-    <string>PomodoroTimer</string>
+    <string>Doorstop</string>
     <key>CFBundleIconFile</key>
     <string>AppIcon</string>
     <key>CFBundlePackageType</key>
@@ -25,8 +25,8 @@
     <key>NSHighResolutionCapable</key>
     <true/>
     <key>NSLocationUsageDescription</key>
-    <string>Pomodoro Timer uses Location permission only to read the Wi-Fi network name for the "Keep Awake on Wi-Fi" rule.</string>
+    <string>Doorstop uses Location permission only to read the Wi-Fi network name, for rules that name a network.</string>
     <key>NSLocationWhenInUseUsageDescription</key>
-    <string>Pomodoro Timer uses Location permission only to read the Wi-Fi network name for the "Keep Awake on Wi-Fi" rule.</string>
+    <string>Doorstop uses Location permission only to read the Wi-Fi network name, for rules that name a network.</string>
 </dict>
 </plist>

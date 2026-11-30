@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import PomodoroTimer
+@testable import Doorstop
 
 private let calendar: Calendar = {
     var calendar = Calendar(identifier: .gregorian)

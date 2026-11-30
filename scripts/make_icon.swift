@@ -1,4 +1,4 @@
-// Renders Resources/AppIcon.icns from the shared tomato drawing.
+// Renders Resources/AppIcon.icns from the hand-drawn door in drawIcon().
 // Run via scripts/make_icon.sh.
 import AppKit
 
@@ -63,42 +63,37 @@ enum MakeIcon {
         shadow.shadowOffset = NSSize(width: 0, height: -12)
         shadow.shadowBlurRadius = 24
         shadow.set()
-        color(0xFFF4E4).setFill()
+        color(0xF59E0B).setFill()
         tile.fill()
         NSGraphicsContext.restoreGraphicsState()
-        NSGradient(starting: color(0xFFF8EE), ending: color(0xF7E2C4))?.draw(in: tile, angle: -90)
+        NSGradient(starting: color(0xFBBF24), ending: color(0xD97706))?.draw(in: tile, angle: -90)
 
-        let tomato = NSRect(x: 222, y: 190, width: 580, height: 580)
-        let body = TomatoIcon.bodyPath(in: tomato)
+        // A door swung open towards us and held by a wedge, drawn by hand: SF Symbols may not be used in app icons.
+        func polygon(_ points: [(CGFloat, CGFloat)]) -> NSBezierPath {
+            let path = NSBezierPath()
+            path.move(to: NSPoint(x: points[0].0, y: points[0].1))
+            for p in points.dropFirst() { path.line(to: NSPoint(x: p.0, y: p.1)) }
+            path.close()
+            return path
+        }
+        let doorway = NSBezierPath(roundedRect: NSRect(x: 470, y: 250, width: 300, height: 520), xRadius: 24, yRadius: 24)
+        let door = polygon([(470, 250), (470, 770), (320, 830), (320, 190)])
+        let wedge = polygon([(250, 150), (380, 150), (250, 210)])
 
         NSGraphicsContext.saveGraphicsState()
-        let bodyShadow = NSShadow()
-        bodyShadow.shadowColor = NSColor(srgbRed: 0.45, green: 0.08, blue: 0.05, alpha: 0.35)
-        bodyShadow.shadowOffset = NSSize(width: 0, height: -14)
-        bodyShadow.shadowBlurRadius = 22
-        bodyShadow.set()
-        color(0xD93025).setFill()
-        body.fill()
+        let doorShadow = NSShadow()
+        doorShadow.shadowColor = NSColor(srgbRed: 0.45, green: 0.2, blue: 0, alpha: 0.35)
+        doorShadow.shadowOffset = NSSize(width: 0, height: -14)
+        doorShadow.shadowBlurRadius = 22
+        doorShadow.set()
+        color(0x7C2D12).setFill()
+        doorway.fill()
+        wedge.fill()
+        NSColor.white.setFill()
+        door.fill()
         NSGraphicsContext.restoreGraphicsState()
 
-        NSGradient(colors: [color(0xFF7A66), color(0xE8382A), color(0xA81E16)])?
-            .draw(in: body, relativeCenterPosition: NSPoint(x: -0.35, y: 0.35))
-
-        // Glossy highlight.
-        NSColor.white.withAlphaComponent(0.35).setFill()
-        let highlight = NSBezierPath(ovalIn: NSRect(x: tomato.minX + 95, y: tomato.minY + 270, width: 120, height: 80))
-        let rotate = NSAffineTransform()
-        rotate.translateX(by: tomato.minX + 155, yBy: tomato.minY + 310)
-        rotate.rotate(byDegrees: 35)
-        rotate.translateX(by: -(tomato.minX + 155), yBy: -(tomato.minY + 310))
-        highlight.transform(using: rotate as AffineTransform)
-        highlight.fill()
-
-        let leaves = TomatoIcon.leavesPath(in: tomato)
-        leaves.lineWidth = 10
-        leaves.lineJoinStyle = .round
-        color(0x2E7D32).setStroke()
-        leaves.stroke()
-        NSGradient(starting: color(0x66BB6A), ending: color(0x2E7D32))?.draw(in: leaves, angle: -90)
+        color(0xD97706).setFill()
+        NSBezierPath(ovalIn: NSRect(x: 340, y: 482, width: 36, height: 36)).fill()  // knob
     }
 }
