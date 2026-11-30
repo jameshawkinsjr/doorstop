@@ -19,7 +19,7 @@ The app is ad-hoc signed, so the first time you open a copy from another Mac, ri
 
 ## Updates
 
-`scripts/release.sh [notes]` publishes the committed code: it builds the app, packs it in `Doorstop-<version>-<build>.dmg`, puts that and `latest.json` in `~/Library/Application Support/Doorstop/releases` (or `$DOORSTOP_RELEASES`), keeps the last three images and tags the commit. Handoff runs it after every merge to `main`.
+`scripts/release.sh [notes]` publishes the committed code: it builds the app, packs it in `Doorstop-<version>-<build>.dmg`, puts that and `latest.json` in `~/Library/Application Support/Doorstop/releases` (or `$DOORSTOP_RELEASES`), keeps the last three images and tags the commit. Run it by hand on a clean `main` after merging; nothing runs it automatically.
 
 The app updates itself. At launch and every minute it looks in that folder; a newer build is copied, checked, and installed as soon as you're not using the app or the Mac has been idle for a minute, and the app reopens. The **Updates** section of the menu shows where it's at, with **Check for Updates…**, **Install and Restart** when a build is ready, and **Update Automatically** (on by default; off means it installs only when you choose Install and Restart).
 
