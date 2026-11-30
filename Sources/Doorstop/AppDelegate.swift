@@ -23,8 +23,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let assertion = SleepAssertion()
     private let updater = Updater()
     private let defaults = UserDefaults.standard
-    private let activeIcon = TomatoIcon.menuBarImage(active: true)
-    private let inactiveIcon = TomatoIcon.menuBarImage(active: false)
+    private let activeIcon = DoorIcon.menuBarImage(active: true)
+    private let inactiveIcon = DoorIcon.menuBarImage(active: false)
 
     private var statusItem: NSStatusItem!
     private var statusMenuItem: NSMenuItem!

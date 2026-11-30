@@ -1,6 +1,6 @@
 # Doorstop
 
-Doorstop keeps your Mac awake, from the menu bar. Start a session from the menu (5 minutes to 8 hours, a custom length, or until you end it) and the Mac (and optionally the display) stays awake while it runs; it counts down in the menu bar and plays a sound when it's done. It can start at login.
+Doorstop keeps your Mac awake, from the menu bar, where its door is open while it's holding the Mac awake and closed when it isn't. Start a session from the menu (5 minutes to 8 hours, a custom length, or until you end it) and the Mac (and optionally the display) stays awake while it runs; it counts down in the menu bar and plays a sound when it's done. It can start at login.
 
 **Rules…** keeps the Mac awake with no session running. A rule has conditions that must all be true (power: plugged in or on battery; Wi-Fi: joined to any network or to one named network; hours: a time window on chosen days, which may run past midnight) and an action: keep the Mac awake with the screen allowed to sleep, or keep the screen awake. When several enabled rules match, keeping the screen awake wins. Rules use their own action; **Keep Display Awake** applies to sessions only. macOS only shows the Wi-Fi network name to apps with Location permission, so **Use Current Network** in the rule editor asks for it the first time, and a rule for a named network never matches without it. The old **Keep Awake on Battery** and **Keep Awake on Wi-Fi** settings become rules the first time this version runs.
 
