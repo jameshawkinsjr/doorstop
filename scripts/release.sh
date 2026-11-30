@@ -11,7 +11,7 @@
 # that folder every minute (ReleaseFolder in UpdateChecker.swift). The last three images are kept.
 # Then tags the commit v<version>-<build> and pushes the tag (a failed push only warns).
 #
-# Handoff's after-merge step runs this in its _release checkout of main. The build number is the
+# Run by hand on a clean, up-to-date main after a merge. The build number is the
 # git commit count: commit before releasing again. Raise VERSION for a new version number.
 
 set -euo pipefail

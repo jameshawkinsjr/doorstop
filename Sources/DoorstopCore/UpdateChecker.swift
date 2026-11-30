@@ -52,7 +52,7 @@ public enum UpdateError: Error, LocalizedError, Equatable, Sendable {
 }
 
 /// Releases in a folder on this Mac: `latest.json` and the disk images it names.
-/// `scripts/release.sh` puts them there; Handoff runs it after each merge.
+/// `scripts/release.sh`, run by hand, puts them there.
 public struct ReleaseFolder: Sendable {
     /// `DOORSTOP_RELEASES`, else `~/Library/Application Support/Doorstop/releases`. release.sh picks the same.
     public static var defaultURL: URL {
