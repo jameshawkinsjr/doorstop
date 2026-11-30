@@ -1,4 +1,4 @@
-// Renders Resources/AppIcon.icns from the door symbol in DoorIcon.swift.
+// Renders Resources/AppIcon.icns from the hand-drawn door in drawIcon().
 // Run via scripts/make_icon.sh.
 import AppKit
 
@@ -68,18 +68,32 @@ enum MakeIcon {
         NSGraphicsContext.restoreGraphicsState()
         NSGradient(starting: color(0xFBBF24), ending: color(0xD97706))?.draw(in: tile, angle: -90)
 
-        // The menu bar's open door, in white, centred on the tile.
-        let config = NSImage.SymbolConfiguration(pointSize: 440, weight: .medium)
-            .applying(NSImage.SymbolConfiguration(paletteColors: [.white]))
-        guard let door = NSImage(systemSymbolName: DoorIcon.symbolName(active: true), accessibilityDescription: nil)?
-            .withSymbolConfiguration(config) else { fatalError("missing SF Symbol \(DoorIcon.symbolName(active: true))") }
+        // A door swung open towards us and held by a wedge, drawn by hand: SF Symbols may not be used in app icons.
+        func polygon(_ points: [(CGFloat, CGFloat)]) -> NSBezierPath {
+            let path = NSBezierPath()
+            path.move(to: NSPoint(x: points[0].0, y: points[0].1))
+            for p in points.dropFirst() { path.line(to: NSPoint(x: p.0, y: p.1)) }
+            path.close()
+            return path
+        }
+        let doorway = NSBezierPath(roundedRect: NSRect(x: 470, y: 250, width: 300, height: 520), xRadius: 24, yRadius: 24)
+        let door = polygon([(470, 250), (470, 770), (320, 830), (320, 190)])
+        let wedge = polygon([(250, 150), (380, 150), (250, 210)])
+
         NSGraphicsContext.saveGraphicsState()
         let doorShadow = NSShadow()
         doorShadow.shadowColor = NSColor(srgbRed: 0.45, green: 0.2, blue: 0, alpha: 0.35)
         doorShadow.shadowOffset = NSSize(width: 0, height: -14)
         doorShadow.shadowBlurRadius = 22
         doorShadow.set()
-        door.draw(in: NSRect(x: 512 - door.size.width / 2, y: 512 - door.size.height / 2, width: door.size.width, height: door.size.height))
+        color(0x7C2D12).setFill()
+        doorway.fill()
+        wedge.fill()
+        NSColor.white.setFill()
+        door.fill()
         NSGraphicsContext.restoreGraphicsState()
+
+        color(0xD97706).setFill()
+        NSBezierPath(ovalIn: NSRect(x: 340, y: 482, width: 36, height: 36)).fill()  // knob
     }
 }

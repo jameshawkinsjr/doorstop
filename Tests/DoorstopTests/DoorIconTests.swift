@@ -9,3 +9,11 @@ import Testing
         #expect(DoorIcon.menuBarImage(active: active).isTemplate)
     }
 }
+
+// The SF Symbols licence forbids symbols in app icons, so the app icon's door is drawn by hand.
+@Test func appIconDoesNotUseSFSymbols() throws {
+    let script = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../scripts/make_icon.swift")
+    let source = try String(contentsOf: script, encoding: .utf8)
+    #expect(!source.contains("systemSymbolName"))
+    #expect(!source.contains("DoorIcon"))
+}

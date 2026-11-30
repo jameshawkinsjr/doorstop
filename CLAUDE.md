@@ -9,7 +9,7 @@ Work is tracked in Handoff, project **POMO** (Doorstop).
 - Run `swift test` and `./build.sh` before committing.
 - Don't run `scripts/release.sh` to try something out without a throwaway `DOORSTOP_RELEASES` (it publishes to the real releases folder and pushes a git tag). Handoff runs it after each merge.
 - Keep the bundle id `com.jameshawkins.Doorstop`: the updater refuses an image whose app has another one.
-- The app was called Pomodoro Timer (`com.jameshawkins.PomodoroTimer`, releases in `~/Library/Application Support/Pomodoro Timer/releases`) until POMO-4. Those installs don't update across the rename: install Doorstop by hand and carry the settings with `defaults export com.jameshawkins.PomodoroTimer - | defaults import com.jameshawkins.Doorstop -`.
+- The app was called Pomodoro Timer (`com.jameshawkins.PomodoroTimer`, releases in `~/Library/Application Support/Pomodoro Timer/releases`) until POMO-4. Those installs don't update across the rename. By hand: turn off Pomodoro Timer's Launch at Login and quit it; with Doorstop not running, `defaults export com.jameshawkins.PomodoroTimer - | defaults import com.jameshawkins.Doorstop -`; open Doorstop and turn Launch at Login on (it's registered per bundle id); delete Pomodoro Timer.app and `~/Library/Caches/Pomodoro Timer`. A named-network rule needs Location permission granted again.
 
 ## How things work
 
