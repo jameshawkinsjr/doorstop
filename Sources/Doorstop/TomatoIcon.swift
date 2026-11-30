@@ -15,7 +15,7 @@ enum TomatoIcon {
         }
         // Template images adapt to light/dark menu bars; the active state keeps its colours.
         image.isTemplate = !active
-        image.accessibilityDescription = active ? "Pomodoro Timer active" : "Pomodoro Timer inactive"
+        image.accessibilityDescription = active ? "Doorstop active" : "Doorstop inactive"
         return image
     }
 

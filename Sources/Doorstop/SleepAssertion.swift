@@ -20,7 +20,7 @@ final class SleepAssertion {
         let result = IOPMAssertionCreateWithName(
             type as CFString,
             IOPMAssertionLevel(kIOPMAssertionLevelOn),
-            "Pomodoro Timer session" as CFString,
+            "Doorstop session" as CFString,
             &assertionID
         )
         isHeld = result == kIOReturnSuccess

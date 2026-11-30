@@ -1,7 +1,7 @@
 import AppKit
-import PomodoroTimerCore
+import DoorstopCore
 
-/// The running app, when it's a built "Pomodoro Timer.app" (not `swift run`).
+/// The running app, when it's a built "Doorstop.app" (not `swift run`).
 struct InstalledApp: Equatable {
     let bundleURL: URL
     let bundleID: String
@@ -50,7 +50,7 @@ final class Updater {
     }
 
     private var staging: URL {
-        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("Pomodoro Timer/Updates", isDirectory: true)
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("Doorstop/Updates", isDirectory: true)
     }
 
     var readyRelease: ReleaseInfo? {
@@ -161,11 +161,11 @@ enum UpdateInstaller {
         var errorDescription: String? {
             switch self {
             case .translocated:
-                return "macOS is running Pomodoro Timer from a temporary, read-only place. Move it to your Applications folder, open it from there, and try again."
+                return "macOS is running Doorstop from a temporary, read-only place. Move it to your Applications folder, open it from there, and try again."
             case .notWritable(let folder):
-                return "Pomodoro Timer can't change \(folder), where it's installed."
+                return "Doorstop can't change \(folder), where it's installed."
             case .noApp:
-                return "the disk image doesn't contain Pomodoro Timer."
+                return "the disk image doesn't contain Doorstop."
             case .wrongBuild(let found, let expected):
                 return "the disk image contains build \(found), not the build \(expected) that was announced."
             case .notNewer(let build):
@@ -283,7 +283,7 @@ enum UpdateInstaller {
     /// is only touched by two renames; if the second fails, the first is undone.
     static let helperScript = #"""
         #!/bin/sh
-        # Pomodoro Timer's update helper: puts a new build in place once the app has quit, then
+        # Doorstop's update helper: puts a new build in place once the app has quit, then
         # opens it. Written and started by the app (Updater.swift); never run by hand.
         #   $1  the app's process id       $2  the new app, already checked by the app
         #   $3  the installed app          $4  a log of what happened
@@ -306,9 +306,9 @@ enum UpdateInstaller {
         say() { echo "$(date '+%Y-%m-%d %H:%M:%S') $*"; }
 
         reopen() {
-            # A throwaway releases folder (POMODORO_RELEASES) carries over; `open` wouldn't pass it on.
-            if [ -n "${POMODORO_RELEASES:-}" ]; then
-                /usr/bin/open --env "POMODORO_RELEASES=$POMODORO_RELEASES" "$target"
+            # A throwaway releases folder (DOORSTOP_RELEASES) carries over; `open` wouldn't pass it on.
+            if [ -n "${DOORSTOP_RELEASES:-}" ]; then
+                /usr/bin/open --env "DOORSTOP_RELEASES=$DOORSTOP_RELEASES" "$target"
             else
                 /usr/bin/open "$target"
             fi
@@ -320,7 +320,7 @@ enum UpdateInstaller {
             rm -rf "$incoming"
         }
 
-        say "Waiting for Pomodoro Timer (process $pid) to quit"
+        say "Waiting for Doorstop (process $pid) to quit"
         waited=0
         while kill -0 "$pid" 2>/dev/null; do
             waited=$((waited + 1))
@@ -407,7 +407,7 @@ enum UpdateInstaller {
     @discardableResult
     private static func run(_ tool: String, _ arguments: String...) throws -> String {
         let files = FileManager.default
-        let capture = files.temporaryDirectory.appendingPathComponent("pomodoro-timer-update-\(UUID().uuidString).txt")
+        let capture = files.temporaryDirectory.appendingPathComponent("doorstop-update-\(UUID().uuidString).txt")
         files.createFile(atPath: capture.path, contents: nil)
         defer { try? files.removeItem(at: capture) }
         let output = try FileHandle(forWritingTo: capture)

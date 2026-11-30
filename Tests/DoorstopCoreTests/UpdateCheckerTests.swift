@@ -1,18 +1,18 @@
 import CryptoKit
 import Foundation
 import Testing
-@testable import PomodoroTimerCore
+@testable import DoorstopCore
 
 private let goodSHA = String(repeating: "a", count: 64)
 
-private func release(build: String = "3", file: String = "Pomodoro-Timer-1.0.0-3.dmg", sha256: String = goodSHA) -> Data {
+private func release(build: String = "3", file: String = "Doorstop-1.0.0-3.dmg", sha256: String = goodSHA) -> Data {
     Data(#"{"version":"1.0.0","build":\#(build),"file":"\#(file)","sha256":"\#(sha256)","publishedAt":"2026-11-21T10:00:00Z"}"#.utf8)
 }
 
 @Test func decodesAGoodRelease() throws {
     let info = try ReleaseInfo.decode(release())
     #expect(info.build == 3)
-    #expect(info.file == "Pomodoro-Timer-1.0.0-3.dmg")
+    #expect(info.file == "Doorstop-1.0.0-3.dmg")
     #expect(info.publishedAt != nil)
 }
 
@@ -39,7 +39,7 @@ func rejectsUnsafeFileNames(file: String) {
 }
 
 @Test func verifyChecksTheSHA256() throws {
-    let file = FileManager.default.temporaryDirectory.appendingPathComponent("pomodoro-verify-\(UUID().uuidString)")
+    let file = FileManager.default.temporaryDirectory.appendingPathComponent("doorstop-verify-\(UUID().uuidString)")
     defer { try? FileManager.default.removeItem(at: file) }
     let data = Data("a disk image".utf8)
     try data.write(to: file)
@@ -52,7 +52,7 @@ func rejectsUnsafeFileNames(file: String) {
 }
 
 @Test func updatesComeFromTheReleasesFolder() throws {
-    let root = FileManager.default.temporaryDirectory.appendingPathComponent("pomodoro-releases-\(UUID().uuidString)")
+    let root = FileManager.default.temporaryDirectory.appendingPathComponent("doorstop-releases-\(UUID().uuidString)")
     defer { try? FileManager.default.removeItem(at: root) }
     let folder = root.appendingPathComponent("releases"), staging = root.appendingPathComponent("staging")
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -61,9 +61,9 @@ func rejectsUnsafeFileNames(file: String) {
 
     let image = Data("not really a disk image".utf8)
     let sha = SHA256.hash(data: image).map { String(format: "%02x", $0) }.joined()
-    try image.write(to: folder.appendingPathComponent("Pomodoro-Timer-1.0.0-6.dmg"))
+    try image.write(to: folder.appendingPathComponent("Doorstop-1.0.0-6.dmg"))
     func publish(build: Int, sha256: String) throws {
-        try release(build: "\(build)", file: "Pomodoro-Timer-1.0.0-6.dmg", sha256: sha256).write(to: folder.appendingPathComponent("latest.json"))
+        try release(build: "\(build)", file: "Doorstop-1.0.0-6.dmg", sha256: sha256).write(to: folder.appendingPathComponent("latest.json"))
     }
 
     try publish(build: 5, sha256: sha)
@@ -77,4 +77,9 @@ func rejectsUnsafeFileNames(file: String) {
     checker.removeStaged()
     #expect(throws: UpdateError.self) { try checker.download(try #require(try checker.newerRelease())) }
     #expect(!FileManager.default.fileExists(atPath: checker.stagedImage(for: found).path))
+}
+
+@Test func releasesFolderIsNamedForDoorstop() throws {
+    try #require(ProcessInfo.processInfo.environment["DOORSTOP_RELEASES"] == nil)
+    #expect(ReleaseFolder.defaultURL.path.hasSuffix("/Application Support/Doorstop/releases"))
 }

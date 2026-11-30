@@ -1,12 +1,12 @@
 #!/bin/bash
-# Builds the app and packages it into build/Pomodoro Timer.dmg with a
+# Builds the app and packages it into build/Doorstop.dmg with a
 # drag-to-Applications layout.
 set -euo pipefail
 cd "$(dirname "$0")"
 
 ./build.sh
 
-APP_NAME="Pomodoro Timer"
+APP_NAME="Doorstop"
 APP="build/$APP_NAME.app"
 DMG="build/$APP_NAME.dmg"
 STAGING="build/dmg-staging"

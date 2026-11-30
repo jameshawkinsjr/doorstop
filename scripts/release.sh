@@ -5,9 +5,9 @@
 #   scripts/release.sh                     notes are the commit titles since the last release
 #   scripts/release.sh "What changed."
 #
-# Builds the app (build.sh), packs it in Pomodoro-Timer-<version>-<build>.dmg and puts that and
+# Builds the app (build.sh), packs it in Doorstop-<version>-<build>.dmg and puts that and
 # latest.json (version, build, file, sha256, publishedAt, notes) in the releases folder:
-# $POMODORO_RELEASES, else ~/Library/Application Support/Pomodoro Timer/releases. The app reads
+# $DOORSTOP_RELEASES, else ~/Library/Application Support/Doorstop/releases. The app reads
 # that folder every minute (ReleaseFolder in UpdateChecker.swift). The last three images are kept.
 # Then tags the commit v<version>-<build> and pushes the tag (a failed push only warns).
 #
@@ -22,13 +22,13 @@ if [ -n "$(git status --porcelain)" ]; then
     exit 1
 fi
 
-APP_NAME="Pomodoro Timer"
+APP_NAME="Doorstop"
 BUILD_DIR="build"
-RELEASES="${POMODORO_RELEASES:-$HOME/Library/Application Support/Pomodoro Timer/releases}"
+RELEASES="${DOORSTOP_RELEASES:-$HOME/Library/Application Support/Doorstop/releases}"
 VERSION="$(cat VERSION)"
 BUILD_NUMBER="$(git rev-list --count HEAD)"
 TAG="v$VERSION-$BUILD_NUMBER"
-FILE="Pomodoro-Timer-$VERSION-$BUILD_NUMBER.dmg"
+FILE="Doorstop-$VERSION-$BUILD_NUMBER.dmg"
 if [ -e "$RELEASES/$FILE" ]; then
     echo "Release $FILE already exists in $RELEASES. Commit something new first." >&2
     exit 1
@@ -71,7 +71,7 @@ cp "$BUILD_DIR/$FILE" "$RELEASES/.$FILE.partial"
 mv "$RELEASES/.$FILE.partial" "$RELEASES/$FILE"
 cp "$BUILD_DIR/latest.json" "$RELEASES/.latest.json.partial"
 mv "$RELEASES/.latest.json.partial" "$RELEASES/latest.json"
-ls -t "$RELEASES"/Pomodoro-Timer-*.dmg | tail -n +4 | while IFS= read -r old; do rm -f "$old"; done
+ls -t "$RELEASES"/Doorstop-*.dmg | tail -n +4 | while IFS= read -r old; do rm -f "$old"; done
 
 if git tag "$TAG" && git push origin "$TAG"; then
     echo "==> Tagged $TAG"

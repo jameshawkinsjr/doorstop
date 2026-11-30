@@ -231,7 +231,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(autoUpdateItem)
 
         menu.addItem(.separator())
-        let quit = NSMenuItem(title: "Quit Pomodoro Timer", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        let quit = NSMenuItem(title: "Quit Doorstop", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         menu.addItem(quit)
 
         return menu
@@ -310,7 +310,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         let detail = ![.denied, .restricted].contains(manager.authorizationStatus)
             ? "Make sure Wi-Fi is on and joined to a network, then try again."
-            : "macOS only shows the Wi-Fi network name to apps with Location permission. Turn on Pomodoro Timer in System Settings > Privacy & Security > Location Services, then try again."
+            : "macOS only shows the Wi-Fi network name to apps with Location permission. Turn on Doorstop in System Settings > Privacy & Security > Location Services, then try again."
         showError("Couldn't read the current Wi-Fi network.", detail: detail)
     }
 
@@ -436,17 +436,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         if !isActive, assertion.isHeld, let autoHoldReason {
             statusMenuItem.title = "Awake — \(autoHoldReason)"
-            button.toolTip = "Pomodoro Timer: awake \(autoHoldReason)"
+            button.toolTip = "Doorstop: awake \(autoHoldReason)"
         } else if !isActive {
             statusMenuItem.title = "Session inactive"
-            button.toolTip = "Pomodoro Timer: inactive"
+            button.toolTip = "Doorstop: inactive"
         } else if let remaining, let endDate {
             let endTime = endDate.formatted(date: .omitted, time: .shortened)
             statusMenuItem.title = "Active — \(Self.format(remaining)) left (until \(endTime))"
-            button.toolTip = "Pomodoro Timer: \(Self.format(remaining)) remaining"
+            button.toolTip = "Doorstop: \(Self.format(remaining)) remaining"
         } else {
             statusMenuItem.title = "Active — indefinitely"
-            button.toolTip = "Pomodoro Timer: active indefinitely"
+            button.toolTip = "Doorstop: active indefinitely"
         }
 
         endSessionItem.isEnabled = isActive
@@ -469,7 +469,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     /// The Updates section's status line, and the longer text shown when hovering over it.
     private func updateStatus() -> (String, String?) {
-        guard let app = updater.app else { return ("Updates off (development build)", "Only a built Pomodoro Timer.app updates itself.") }
+        guard let app = updater.app else { return ("Updates off (development build)", "Only a built Doorstop.app updates itself.") }
         // Set when the last install was rolled back; cleared by the next Install and Restart.
         if let notice = updater.notice { return ("Last update failed; kept \(app.version)", notice) }
         switch updater.status {
