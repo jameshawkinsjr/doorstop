@@ -1,9 +1,9 @@
 import AppKit
 
-/// The "Rules…" window: the list of rules with Add, Edit and Delete, and an editor sheet.
-/// AppDelegate stores the rules; every change is handed to `onChange`.
+/// The Settings window's Rules tab: the list of rules with Add, Edit and Delete, and an editor sheet
+/// on the window it's shown in. AppDelegate stores the rules; every change is handed to `onChange`.
 @MainActor
-final class RulesWindowController: NSWindowController, NSTableViewDataSource, NSTableViewDelegate {
+final class RulesViewController: NSViewController, NSTableViewDataSource, NSTableViewDelegate {
     private var rules: [AwakeRule]
     private let onChange: ([AwakeRule]) -> Void
     private let readNetwork: (@escaping (String) -> Void) -> Void
@@ -16,16 +16,7 @@ final class RulesWindowController: NSWindowController, NSTableViewDataSource, NS
         self.rules = rules
         self.onChange = onChange
         self.readNetwork = readNetwork
-        let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 600, height: 320),
-            styleMask: [.titled, .closable, .resizable],
-            backing: .buffered,
-            defer: false
-        )
-        window.title = "Rules"
-        window.isReleasedWhenClosed = false
-        window.minSize = NSSize(width: 460, height: 260)
-        super.init(window: window)
+        super.init(nibName: nil, bundle: nil)
 
         for (id, title, width) in [("on", "On", 28.0), ("name", "Name", 150), ("summary", "Conditions", 380)] {
             let column = NSTableColumn(identifier: NSUserInterfaceItemIdentifier(id))
@@ -45,7 +36,7 @@ final class RulesWindowController: NSWindowController, NSTableViewDataSource, NS
 
         let note = NSTextField(wrappingLabelWithString:
             "With no session running, the Mac stays awake while every condition of an enabled rule is true. "
-            + "Each rule has its own action; Keep Display Awake applies to sessions only.")
+            + "Each rule has its own action; Keep display awake, on Sessions, applies to sessions only.")
         note.textColor = .secondaryLabelColor
         note.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
 
@@ -57,13 +48,11 @@ final class RulesWindowController: NSWindowController, NSTableViewDataSource, NS
         let stack = NSStackView(views: [note, scroll, buttons])
         stack.orientation = .vertical
         stack.alignment = .leading
-        stack.edgeInsets = NSEdgeInsets(top: 16, left: 16, bottom: 16, right: 16)
-        window.contentView = stack
+        view = stack
         for view in [note, scroll] {
-            view.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -32).isActive = true
+            view.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
         }
         scroll.heightAnchor.constraint(greaterThanOrEqualToConstant: 140).isActive = true
-        window.center()
         updateButtons()
     }
 
@@ -134,7 +123,7 @@ final class RulesWindowController: NSWindowController, NSTableViewDataSource, NS
     }
 
     private func openEditor(for rule: AwakeRule, at index: Int?) {
-        guard editor == nil, let window else { return }
+        guard editor == nil, let window = view.window else { return }
         let editor = RuleEditor(rule: rule, readNetwork: readNetwork) { [weak self] edited in
             guard let self else { return }
             if let edited {
