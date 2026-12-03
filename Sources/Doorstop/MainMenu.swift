@@ -3,8 +3,9 @@ import DevonshireKit
 
 /// The main menu. macOS shows it only while Doorstop is `.regular`: while the Settings window is open,
 /// or always with Show Dock icon on. "Settings…" reaches `AppDelegate.showSettings` through the responder chain.
+/// `session` is AppDelegate's Session menu, so sessions work with the menu bar icon off.
 @MainActor
-func makeMainMenu() -> NSMenu {
+func makeMainMenu(session: NSMenu) -> NSMenu {
     let app = NSMenu(title: "Doorstop")
     app.addItem(withTitle: "About Doorstop", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
     app.addItem(.separator())
@@ -31,7 +32,7 @@ func makeMainMenu() -> NSMenu {
     NSApp.windowsMenu = window
 
     let main = NSMenu()
-    for menu in [app, edit, window] {
+    for menu in [app, edit, session, window] {
         main.addItem(withTitle: menu.title, action: nil, keyEquivalent: "").submenu = menu
     }
     return main

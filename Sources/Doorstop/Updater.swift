@@ -62,7 +62,9 @@ final class Updater: NSObject, ObservableObject, SPUUpdaterDelegate {
     /// Sparkle's own "Check for Updates" window.
     func check() {
         guard let controller else { return }
-        state = Self.state(state, after: .checking)
+        // During a session (its update window open, a download, a held install) Sparkle starts no check;
+        // it only brings its window forward, so the state stays what it is.
+        if !controller.updater.sessionInProgress { state = Self.state(state, after: .checking) }
         controller.updater.checkForUpdates()
     }
 
@@ -77,8 +79,7 @@ final class Updater: NSObject, ObservableObject, SPUUpdaterDelegate {
     nonisolated static func state(_ state: UpdateState, after event: Event, at now: Date = Date()) -> UpdateState {
         switch event {
         case .started: return .idle
-        // Check now on a held install resumes it in Sparkle's window, which may never end a cycle.
-        case .checking: if case .waiting = state { return state } else { return .checking }
+        case .checking: return .checking
         case .found(let latest): return .available(latest: latest)
         case .held(let latest): return .waiting(latest: latest)
         case .installing(let latest): return .installing(latest: latest)

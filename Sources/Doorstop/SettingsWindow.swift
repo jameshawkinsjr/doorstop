@@ -21,11 +21,16 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, Obse
         self.rules = rules
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 720, height: 480),
-            styleMask: [.titled, .closable, .miniaturizable, .resizable],
+            styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
             backing: .buffered,
             defer: false
         )
+        // The panel's page colour runs to the top under the traffic lights; the title still names the window
+        // in the Window menu and Mission Control. The content keeps below the title bar (its safe area).
         window.title = "Doorstop"
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
+        window.backgroundColor = NSColor(KitColor.page)
         window.isReleasedWhenClosed = false
         window.minSize = NSSize(width: 600, height: 400)
         super.init(window: window)
@@ -77,13 +82,30 @@ private struct SettingsView: View {
     @AppStorage(AppDelegate.DefaultsKey.keepDisplayAwake) private var keepDisplayAwake = true
     @AppStorage(AppDelegate.DefaultsKey.showCountdown) private var showCountdown = true
     @AppStorage(AppDelegate.DefaultsKey.completionSound) private var completionSound = "Glass"
+    /// How far below the panel's top the Rules tab starts. Measured once: scrolling moves it, the layout doesn't.
+    @State private var rulesTop: CGFloat?
 
     var body: some View {
-        SettingsPanel(tabs: [
-            SettingsTab(id: SettingsWindowController.general, title: KitCopyText.labelGeneral) { general },
-            SettingsTab(id: "sessions", title: "Sessions") { sessions },
-            SettingsTab(id: "rules", title: "Rules") { RulesTab(view: rules).frame(height: 280) },
-        ], selection: $controller.tab)
+        GeometryReader { panel in
+            SettingsPanel(tabs: [
+                SettingsTab(id: SettingsWindowController.general, title: KitCopyText.labelGeneral) { general },
+                SettingsTab(id: "sessions", title: "Sessions") { sessions },
+                SettingsTab(id: "rules", title: "Rules") { rulesTab(panelHeight: panel.size.height) },
+            ], selection: $controller.tab)
+        }
+        .coordinateSpace(name: RulesTop.space)
+        .onPreferenceChange(RulesTop.self) { top in
+            if rulesTop == nil, let top { rulesTop = top }
+        }
+    }
+
+    /// The rules fill the panel down to its bottom padding, so the table grows with the window.
+    private func rulesTab(panelHeight: CGFloat) -> some View {
+        RulesTab(view: rules)
+            .frame(height: max(220, panelHeight - (rulesTop ?? panelHeight) - KitMetric.settingsPaddingBottom))
+            .background(GeometryReader {
+                Color.clear.preference(key: RulesTop.self, value: $0.frame(in: .named(RulesTop.space)).minY)
+            })
     }
 
     private var general: some View {
@@ -123,6 +145,12 @@ private struct SettingsView: View {
         }
         .onChange(of: completionSound) { _ in settingChanged(AppDelegate.DefaultsKey.completionSound) }
     }
+}
+
+private struct RulesTop: PreferenceKey {
+    static let space = "panel"
+    static let defaultValue: CGFloat? = nil
+    static func reduce(value: inout CGFloat?, nextValue: () -> CGFloat?) { value = value ?? nextValue() }
 }
 
 /// The rules table, an AppKit view, inside the SwiftUI panel.

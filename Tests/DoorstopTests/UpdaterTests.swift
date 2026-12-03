@@ -37,8 +37,6 @@ private func after(_ event: Updater.Event, from state: UpdateState = .idle) -> U
 
 @Test func installHeldBackIsWaiting() {
     #expect(after(.held("1.2"), from: .available(latest: "1.2")) == .waiting(latest: "1.2"))
-    // Check now resumes Sparkle's pending install, which may never end a cycle, so the wait stays shown.
-    #expect(after(.checking, from: .waiting(latest: "1.2")) == .waiting(latest: "1.2"))
     #expect(after(.installing("1.2"), from: .waiting(latest: "1.2")) == .installing(latest: "1.2"))
 }
 

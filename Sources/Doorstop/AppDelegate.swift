@@ -29,8 +29,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let inactiveIcon = DoorIcon.menuBarImage(active: false)
 
     private var statusItem: NSStatusItem!
-    private var statusMenuItem: NSMenuItem!
-    private var endSessionItem: NSMenuItem!
+    /// "Session inactive", "Active — 04:59 left …": the first item of every session menu.
+    private var statusLine = ""
+    /// The menu bar icon's menu and the main menu's Session menu, which `updateUI()` keeps current while open.
+    private var liveSessionMenus: [NSMenu] = []
     private var menuBarIconSwitch: AnyCancellable?
     /// Held so a playing sound isn't deallocated mid-playback.
     private var currentSound: NSSound?
@@ -82,9 +84,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         statusItem.button?.imagePosition = .imageLeading
-        statusItem.menu = buildMenu()
+        let statusMenu = buildMenu()
+        statusItem.menu = statusMenu
         menuBarIconSwitch = presence.$showMenuBarIcon.sink { [weak self] in self?.statusItem.isVisible = $0 }
-        NSApp.mainMenu = makeMainMenu()
+        let session = sessionMenu(title: "Session")
+        NSApp.mainMenu = makeMainMenu(session: session)
+        liveSessionMenus = [statusMenu, session]
         presence.windowClosed()  // the Dock icon, from Show Dock icon
 
         notify_register_dispatch(kIOPSNotifyPowerSource, &powerSourceToken, .main) { [weak self] _ in
@@ -101,8 +106,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         updater.canInstall = { [weak self] in self?.isActive != true }
         updater.start()
 
-        // Without the menu bar icon, the window is the only sign Doorstop opened.
-        if !presence.showMenuBarIcon { showSettings() }
+        let launch = NSAppleEventManager.shared().currentAppleEvent
+        let atLogin = launch?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == OSType(keyAELaunchedAsLogInItem)
+        if Self.opensWindowAtLaunch(showDockIcon: presence.showDockIcon, showMenuBarIcon: presence.showMenuBarIcon, launchedAtLogin: atLogin) {
+            showSettings()
+        }
+    }
+
+    /// With neither icon showing, a launch by hand would look like nothing happened, so it opens the window.
+    /// A login launch stays quiet; opening Doorstop again still shows the window.
+    nonisolated static func opensWindowAtLaunch(showDockIcon: Bool, showMenuBarIcon: Bool, launchedAtLogin: Bool) -> Bool {
+        !showDockIcon && !showMenuBarIcon && !launchedAtLogin
+    }
+
+    /// The session items, so sessions work from the Dock with the menu bar icon off.
+    func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
+        sessionMenu()
     }
 
     /// Opening Doorstop again (Finder, Spotlight, the Dock) shows the window, so it's never out of reach.
@@ -131,18 +150,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // MARK: - Menu
 
+    /// The menu bar icon's menu: the session items, then Settings… and Quit.
     func buildMenu() -> NSMenu {
-        let menu = NSMenu()
+        let menu = sessionMenu()
+        menu.addItem(.separator())
+        let settings = NSMenuItem(title: KitCopyText.labelSettingsMenu, action: #selector(showSettings), keyEquivalent: ",")
+        settings.target = self
+        menu.addItem(settings)
+        let quit = NSMenuItem(title: "Quit Doorstop", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        menu.addItem(quit)
+        return menu
+    }
+
+    /// The status line, End Session and Start New Session. The menu bar icon's menu, the main menu's Session
+    /// menu and the Dock menu are all made here, so they can't drift.
+    func sessionMenu(title: String = "") -> NSMenu {
+        let menu = NSMenu(title: title)
         menu.delegate = self
         menu.autoenablesItems = false
 
-        statusMenuItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
-        statusMenuItem.isEnabled = false
-        menu.addItem(statusMenuItem)
+        let status = NSMenuItem(title: statusLine, action: nil, keyEquivalent: "")
+        status.isEnabled = false
+        menu.addItem(status)
 
-        endSessionItem = NSMenuItem(title: "End Session", action: #selector(endSessionClicked), keyEquivalent: "e")
-        endSessionItem.target = self
-        menu.addItem(endSessionItem)
+        let end = NSMenuItem(title: "End Session", action: #selector(endSessionClicked), keyEquivalent: "e")
+        end.target = self
+        end.isEnabled = isActive
+        menu.addItem(end)
 
         menu.addItem(.separator())
         menu.addItem(sectionHeader("Start New Session"))
@@ -169,14 +203,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let custom = NSMenuItem(title: "Custom Duration…", action: #selector(startCustom), keyEquivalent: "d")
         custom.target = self
         menu.addItem(custom)
-
-        menu.addItem(.separator())
-        let settings = NSMenuItem(title: KitCopyText.labelSettingsMenu, action: #selector(showSettings), keyEquivalent: ",")
-        settings.target = self
-        menu.addItem(settings)
-        let quit = NSMenuItem(title: "Quit Doorstop", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-        menu.addItem(quit)
-
         return menu
     }
 
@@ -348,21 +374,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
 
         if !isActive, assertion.isHeld, let autoHoldReason {
-            statusMenuItem.title = "Awake — \(autoHoldReason)"
+            statusLine = "Awake — \(autoHoldReason)"
             button.toolTip = "Doorstop: awake \(autoHoldReason)"
         } else if !isActive {
-            statusMenuItem.title = "Session inactive"
+            statusLine = "Session inactive"
             button.toolTip = "Doorstop: inactive"
         } else if let remaining, let endDate {
             let endTime = endDate.formatted(date: .omitted, time: .shortened)
-            statusMenuItem.title = "Active — \(Self.format(remaining)) left (until \(endTime))"
+            statusLine = "Active — \(Self.format(remaining)) left (until \(endTime))"
             button.toolTip = "Doorstop: \(Self.format(remaining)) remaining"
         } else {
-            statusMenuItem.title = "Active — indefinitely"
+            statusLine = "Active — indefinitely"
             button.toolTip = "Doorstop: active indefinitely"
         }
 
-        endSessionItem.isEnabled = isActive
+        for menu in liveSessionMenus {  // the status line, then End Session
+            menu.items[0].title = statusLine
+            menu.items[1].isEnabled = isActive
+        }
     }
 
     private func playCompletionSound() {

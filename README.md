@@ -4,7 +4,7 @@ Doorstop keeps your Mac awake, from the menu bar, where its door is open while i
 
 **Settings…** (in the menu, or ⌘,) opens Doorstop's one window, with three tabs:
 
-- **General**: Launch at login, Show Dock icon (off by default: Doorstop is in the Dock only while the window is open), Show menu bar icon, Automatically update with Check now, and Get beta builds. With both icons off, open Doorstop again (Finder, Spotlight) to get the window back.
+- **General**: Launch at login, Show Dock icon (off by default: Doorstop is in the Dock only while the window is open), Show menu bar icon, Automatically update with Check now, and Get beta builds. With both icons off, open Doorstop again (Finder, Spotlight) to get the window back; while it's open, the **Session** menu in the menu bar starts and ends sessions, and so does the Dock icon's menu.
 - **Sessions**: Keep display awake, Show countdown in menu bar, and the completion sound.
 - **Rules**: the keep-awake rules.
 
