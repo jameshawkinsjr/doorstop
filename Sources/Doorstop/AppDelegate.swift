@@ -1,12 +1,13 @@
 import AppKit
+import Combine
 import CoreLocation
+import DevonshireKit
 import IOKit.ps
 import notify
-import ServiceManagement
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
-    private enum DefaultsKey {
+    enum DefaultsKey {
         static let keepDisplayAwake = "keepDisplayAwake"
         static let showCountdown = "showCountdown"
         static let completionSound = "completionSound"
@@ -22,20 +23,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private let assertion = SleepAssertion()
     private let updater = Updater()
+    private let presence = AppPresence(dockIconDefault: false, hasMenuBarIcon: true)
     private let defaults = UserDefaults.standard
     private let activeIcon = DoorIcon.menuBarImage(active: true)
     private let inactiveIcon = DoorIcon.menuBarImage(active: false)
 
     private var statusItem: NSStatusItem!
-    private var statusMenuItem: NSMenuItem!
-    private var endSessionItem: NSMenuItem!
-    private var keepDisplayItem: NSMenuItem!
-    private var showCountdownItem: NSMenuItem!
-    private var launchAtLoginItem: NSMenuItem!
-    private var soundMenu: NSMenu!
-    private var checkUpdatesItem: NSMenuItem!
-    private var autoUpdateItem: NSMenuItem!
-    private var betaItem: NSMenuItem!
+    /// "Session inactive", "Active — 04:59 left …": the first item of every session menu.
+    private var statusLine = ""
+    /// The menu bar icon's menu and the main menu's Session menu, which `updateUI()` keeps current while open.
+    private var liveSessionMenus: [NSMenu] = []
+    private var menuBarIconSwitch: AnyCancellable?
     /// Held so a playing sound isn't deallocated mid-playback.
     private var currentSound: NSSound?
 
@@ -51,17 +49,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var locationManager: CLLocationManager?
     /// Waiting for the Location answer to read the network name for the rule editor.
     private var pendingNetworkHandler: ((String) -> Void)?
-    private var rulesWindow: RulesWindowController?
+    private var settingsWindow: SettingsWindowController?
 
-    private var keepDisplayAwake: Bool {
-        get { defaults.bool(forKey: DefaultsKey.keepDisplayAwake) }
-        set { defaults.set(newValue, forKey: DefaultsKey.keepDisplayAwake) }
-    }
-
-    private var showCountdown: Bool {
-        get { defaults.bool(forKey: DefaultsKey.showCountdown) }
-        set { defaults.set(newValue, forKey: DefaultsKey.showCountdown) }
-    }
+    // The Sessions settings; the Settings window stores them.
+    private var keepDisplayAwake: Bool { defaults.bool(forKey: DefaultsKey.keepDisplayAwake) }
+    private var showCountdown: Bool { defaults.bool(forKey: DefaultsKey.showCountdown) }
 
     /// Keep-awake rules, stored as JSON.
     private var rules: [AwakeRule] {
@@ -70,13 +62,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     /// Name of the system sound played when a timed session finishes; empty means no sound.
-    private var completionSound: String {
-        get { defaults.string(forKey: DefaultsKey.completionSound) ?? "" }
-        set { defaults.set(newValue, forKey: DefaultsKey.completionSound) }
-    }
+    private var completionSound: String { defaults.string(forKey: DefaultsKey.completionSound) ?? "" }
 
     /// Sound names from /System/Library/Sounds, e.g. "Glass", "Ping".
-    private static let systemSounds: [String] = {
+    static let systemSounds: [String] = {
         let directory = URL(fileURLWithPath: "/System/Library/Sounds")
         let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
         return files.map { $0.deletingPathExtension().lastPathComponent }
@@ -95,7 +84,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         statusItem.button?.imagePosition = .imageLeading
-        statusItem.menu = buildMenu()
+        let statusMenu = buildMenu()
+        statusItem.menu = statusMenu
+        statusItem.isVisible = presence.showMenuBarIcon
+        // objectWillChange comes before the change, so the switch is read once it has happened.
+        menuBarIconSwitch = presence.objectWillChange.receive(on: DispatchQueue.main).sink { [weak self] _ in
+            guard let self else { return }
+            statusItem.isVisible = presence.showMenuBarIcon
+        }
+        let session = sessionMenu(title: "Session")
+        NSApp.mainMenu = makeMainMenu(session: session)
+        liveSessionMenus = [statusMenu, session]
+        presence.windowClosed()  // the Dock icon, from Show Dock icon
 
         notify_register_dispatch(kIOPSNotifyPowerSource, &powerSourceToken, .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.reevaluateRules() }
@@ -110,6 +110,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         updater.canInstall = { [weak self] in self?.isActive != true }
         updater.start()
+
+        let launch = NSAppleEventManager.shared().currentAppleEvent
+        let atLogin = launch?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == OSType(keyAELaunchedAsLogInItem)
+        if Self.opensWindowAtLaunch(showDockIcon: presence.showDockIcon, showMenuBarIcon: presence.showMenuBarIcon, launchedAtLogin: atLogin) {
+            showSettings()
+        }
+    }
+
+    /// With neither icon showing, a launch by hand would look like nothing happened, so it opens the window.
+    /// A login launch stays quiet; opening Doorstop again still shows the window.
+    nonisolated static func opensWindowAtLaunch(showDockIcon: Bool, showMenuBarIcon: Bool, launchedAtLogin: Bool) -> Bool {
+        !showDockIcon && !showMenuBarIcon && !launchedAtLogin
+    }
+
+    /// The session items, so sessions work from the Dock with the menu bar icon off.
+    func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
+        sessionMenu()
+    }
+
+    /// Opening Doorstop again (Finder, Spotlight, the Dock) shows the window, so it's never out of reach.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if !flag { showSettings() }
+        return false
     }
 
     /// Turns the old battery / Wi-Fi settings into rules, once: afterwards the rules key exists.
@@ -132,18 +155,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // MARK: - Menu
 
-    private func buildMenu() -> NSMenu {
-        let menu = NSMenu()
+    /// The menu bar icon's menu: the session items, then Settings… and Quit.
+    func buildMenu() -> NSMenu {
+        let menu = sessionMenu()
+        menu.addItem(.separator())
+        let settings = NSMenuItem(title: KitCopyText.labelSettingsMenu, action: #selector(showSettings), keyEquivalent: ",")
+        settings.target = self
+        menu.addItem(settings)
+        let quit = NSMenuItem(title: "Quit Doorstop", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        menu.addItem(quit)
+        return menu
+    }
+
+    /// The status line, End Session and Start New Session. The menu bar icon's menu, the main menu's Session
+    /// menu and the Dock menu are all made here, so they can't drift.
+    func sessionMenu(title: String = "") -> NSMenu {
+        let menu = NSMenu(title: title)
         menu.delegate = self
         menu.autoenablesItems = false
 
-        statusMenuItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
-        statusMenuItem.isEnabled = false
-        menu.addItem(statusMenuItem)
+        let status = NSMenuItem(title: statusLine, action: nil, keyEquivalent: "")
+        status.isEnabled = false
+        menu.addItem(status)
 
-        endSessionItem = NSMenuItem(title: "End Session", action: #selector(endSessionClicked), keyEquivalent: "e")
-        endSessionItem.target = self
-        menu.addItem(endSessionItem)
+        let end = NSMenuItem(title: "End Session", action: #selector(endSessionClicked), keyEquivalent: "e")
+        end.target = self
+        end.isEnabled = isActive
+        menu.addItem(end)
 
         menu.addItem(.separator())
         menu.addItem(sectionHeader("Start New Session"))
@@ -170,66 +208,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let custom = NSMenuItem(title: "Custom Duration…", action: #selector(startCustom), keyEquivalent: "d")
         custom.target = self
         menu.addItem(custom)
-
-        menu.addItem(.separator())
-        menu.addItem(sectionHeader("Options"))
-
-        keepDisplayItem = NSMenuItem(title: "Keep Display Awake", action: #selector(toggleKeepDisplay), keyEquivalent: "")
-        keepDisplayItem.target = self
-        keepDisplayItem.toolTip = "For sessions. When off, the screen may sleep but the Mac itself stays awake. Rules use their own setting."
-        menu.addItem(keepDisplayItem)
-
-        showCountdownItem = NSMenuItem(title: "Show Countdown in Menu Bar", action: #selector(toggleShowCountdown), keyEquivalent: "")
-        showCountdownItem.target = self
-        menu.addItem(showCountdownItem)
-
-        soundMenu = NSMenu()
-        soundMenu.autoenablesItems = false
-        let noSound = NSMenuItem(title: "None", action: #selector(selectSound(_:)), keyEquivalent: "")
-        noSound.target = self
-        noSound.representedObject = ""
-        soundMenu.addItem(noSound)
-        soundMenu.addItem(.separator())
-        for name in Self.systemSounds {
-            let item = NSMenuItem(title: name, action: #selector(selectSound(_:)), keyEquivalent: "")
-            item.target = self
-            item.representedObject = name
-            soundMenu.addItem(item)
-        }
-        let soundItem = NSMenuItem(title: "Completion Sound", action: nil, keyEquivalent: "")
-        soundItem.submenu = soundMenu
-        menu.addItem(soundItem)
-
-        let rulesItem = NSMenuItem(title: "Rules…", action: #selector(showRules), keyEquivalent: "")
-        rulesItem.target = self
-        rulesItem.toolTip = "Keep the Mac awake with no session running, e.g. when plugged in on your home Wi-Fi."
-        menu.addItem(rulesItem)
-
-        launchAtLoginItem = NSMenuItem(title: "Launch at Login", action: #selector(toggleLaunchAtLogin), keyEquivalent: "")
-        launchAtLoginItem.target = self
-        menu.addItem(launchAtLoginItem)
-
-        menu.addItem(.separator())
-        menu.addItem(sectionHeader(updater.label.map { "Updates · Version \($0)" } ?? "Updates off (development build)"))
-
-        checkUpdatesItem = NSMenuItem(title: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: "")
-        checkUpdatesItem.target = self
-        menu.addItem(checkUpdatesItem)
-
-        autoUpdateItem = NSMenuItem(title: "Update Automatically", action: #selector(toggleAutoUpdate), keyEquivalent: "")
-        autoUpdateItem.target = self
-        autoUpdateItem.toolTip = "Installs a new build by itself, once no session is running."
-        menu.addItem(autoUpdateItem)
-
-        betaItem = NSMenuItem(title: "Get Beta Builds", action: #selector(toggleBeta), keyEquivalent: "")
-        betaItem.target = self
-        betaItem.toolTip = "Every merged change, not only the builds promoted to stable."
-        menu.addItem(betaItem)
-
-        menu.addItem(.separator())
-        let quit = NSMenuItem(title: "Quit Doorstop", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-        menu.addItem(quit)
-
         return menu
     }
 
@@ -265,27 +243,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         endSession()
     }
 
-    @objc private func toggleKeepDisplay() {
-        keepDisplayAwake.toggle()
-        if isActive {  // rule holds use their own action
-            assertion.acquire(keepDisplayAwake: keepDisplayAwake)
-        }
-        updateUI()
+    /// "Settings…" in both menus and ⌘,: the window, on General.
+    @objc func showSettings() {
+        let controller = settingsWindow ?? SettingsWindowController(
+            presence: presence,
+            updater: updater,
+            sounds: Self.systemSounds,
+            rules: RulesViewController(
+                rules: rules,
+                onChange: { [weak self] in
+                    self?.rules = $0
+                    self?.reevaluateRules()
+                },
+                readNetwork: { [weak self] in self?.readCurrentNetwork($0) }
+            ),
+            settingChanged: { [weak self] in self?.settingChanged($0) }
+        )
+        settingsWindow = controller
+        controller.show()
     }
 
-    @objc private func showRules() {
-        let controller = rulesWindow ?? RulesWindowController(
-            rules: rules,
-            onChange: { [weak self] in
-                self?.rules = $0
-                self?.reevaluateRules()
-            },
-            readNetwork: { [weak self] in self?.readCurrentNetwork($0) }
-        )
-        rulesWindow = controller
-        NSApp.activate(ignoringOtherApps: true)
-        controller.showWindow(nil)
-        controller.window?.makeKeyAndOrderFront(nil)
+    /// A Sessions setting changed in the Settings window, which stored it.
+    private func settingChanged(_ key: String) {
+        if key == DefaultsKey.keepDisplayAwake, isActive {  // rule holds use their own action
+            assertion.acquire(keepDisplayAwake: keepDisplayAwake)
+        }
+        if key == DefaultsKey.completionSound {
+            playCompletionSound()  // preview
+        }
+        updateUI()
     }
 
     /// Calls `handler` with the joined network's name, asking for Location permission first if needed.
@@ -308,45 +294,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             ? "Make sure Wi-Fi is on and joined to a network, then try again."
             : "macOS only shows the Wi-Fi network name to apps with Location permission. Turn on Doorstop in System Settings > Privacy & Security > Location Services, then try again."
         showError("Couldn't read the current Wi-Fi network.", detail: detail)
-    }
-
-    @objc private func toggleShowCountdown() {
-        showCountdown.toggle()
-        updateUI()
-    }
-
-    @objc private func selectSound(_ sender: NSMenuItem) {
-        completionSound = sender.representedObject as? String ?? ""
-        playCompletionSound()  // preview
-        updateUI()
-    }
-
-    @objc private func toggleLaunchAtLogin() {
-        let service = SMAppService.mainApp
-        do {
-            if service.status == .enabled {
-                try service.unregister()
-            } else {
-                try service.register()
-            }
-        } catch {
-            showError("Couldn't change the login item setting.", detail: error.localizedDescription)
-        }
-        updateUI()
-    }
-
-    @objc private func checkForUpdates() {
-        updater.check()
-    }
-
-    @objc private func toggleAutoUpdate() {
-        updater.automaticallyUpdates.toggle()
-        updateUI()
-    }
-
-    @objc private func toggleBeta() {
-        updater.beta.toggle()
-        updateUI()
     }
 
     // MARK: - Session
@@ -432,31 +379,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
 
         if !isActive, assertion.isHeld, let autoHoldReason {
-            statusMenuItem.title = "Awake — \(autoHoldReason)"
+            statusLine = "Awake — \(autoHoldReason)"
             button.toolTip = "Doorstop: awake \(autoHoldReason)"
         } else if !isActive {
-            statusMenuItem.title = "Session inactive"
+            statusLine = "Session inactive"
             button.toolTip = "Doorstop: inactive"
         } else if let remaining, let endDate {
             let endTime = endDate.formatted(date: .omitted, time: .shortened)
-            statusMenuItem.title = "Active — \(Self.format(remaining)) left (until \(endTime))"
+            statusLine = "Active — \(Self.format(remaining)) left (until \(endTime))"
             button.toolTip = "Doorstop: \(Self.format(remaining)) remaining"
         } else {
-            statusMenuItem.title = "Active — indefinitely"
+            statusLine = "Active — indefinitely"
             button.toolTip = "Doorstop: active indefinitely"
         }
 
-        endSessionItem.isEnabled = isActive
-        keepDisplayItem.state = keepDisplayAwake ? .on : .off
-        showCountdownItem.state = showCountdown ? .on : .off
-        launchAtLoginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
-        for item in soundMenu.items where !item.isSeparatorItem {
-            item.state = (item.representedObject as? String) == completionSound ? .on : .off
+        for menu in liveSessionMenus {  // the status line, then End Session
+            menu.items[0].title = statusLine
+            menu.items[1].isEnabled = isActive
         }
-
-        for item in [checkUpdatesItem, autoUpdateItem, betaItem] { item?.isEnabled = updater.isRunning }
-        autoUpdateItem.state = updater.automaticallyUpdates ? .on : .off
-        betaItem.state = updater.beta ? .on : .off
     }
 
     private func playCompletionSound() {
