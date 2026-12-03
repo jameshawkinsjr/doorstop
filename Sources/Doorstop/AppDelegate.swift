@@ -86,7 +86,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         statusItem.button?.imagePosition = .imageLeading
         let statusMenu = buildMenu()
         statusItem.menu = statusMenu
-        menuBarIconSwitch = presence.$showMenuBarIcon.sink { [weak self] in self?.statusItem.isVisible = $0 }
+        statusItem.isVisible = presence.showMenuBarIcon
+        // objectWillChange comes before the change, so the switch is read once it has happened.
+        menuBarIconSwitch = presence.objectWillChange.receive(on: DispatchQueue.main).sink { [weak self] _ in
+            guard let self else { return }
+            statusItem.isVisible = presence.showMenuBarIcon
+        }
         let session = sessionMenu(title: "Session")
         NSApp.mainMenu = makeMainMenu(session: session)
         liveSessionMenus = [statusMenu, session]
