@@ -15,13 +15,13 @@ Needs macOS 13 or later and Xcode's command line tools (Swift 6).
 
 The app is ad-hoc signed, so the first time you open a copy from another Mac, right-click it and choose Open.
 
-`swift test` runs the tests for the update checker and the keep-awake rules. The version is in `VERSION`; the build number is the git commit count, and `build.sh` stamps both into the app.
+`swift test` runs the tests for the keep-awake rules and the menu icon. The version is in `VERSION`; the build number is the git commit count, and `build.sh` stamps both into the app.
 
 ## Updates
 
-`scripts/release.sh [notes]` publishes the committed code: it builds the app, packs it in `Doorstop-<version>-<build>.dmg`, puts that and `latest.json` in `~/Library/Application Support/Doorstop/releases` (or `$DOORSTOP_RELEASES`), keeps the last three images and tags the commit. Handoff runs it after every merge to `main`.
+The app updates itself with [Sparkle](https://sparkle-project.org) from `releases.devonshirelabs.io/doorstop/`. It checks every hour and installs a new build by itself (Doorstop restarts, or waits for a running session to end). The **Updates** section of the menu has **Check for Updates…**, **Update Automatically** (on by default; off means Sparkle asks first) and **Get Beta Builds** (every merged change instead of only stable releases).
 
-The app updates itself. At launch and every minute it looks in that folder; a newer build is copied, checked, and installed as soon as you're not using the app or the Mac has been idle for a minute, and the app reopens. The **Updates** section of the menu shows where it's at, with **Check for Updates…**, **Install and Restart** when a build is ready, and **Update Automatically** (on by default; off means it installs only when you choose Install and Restart).
+`scripts/release.sh [notes]` publishes the committed code to the beta feed through the devonshire-labs release kit and tags the commit. Handoff runs it after every merge that changes the app.
 
 ## License
 

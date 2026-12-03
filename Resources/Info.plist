@@ -22,6 +22,16 @@
     <string>13.0</string>
     <key>LSUIElement</key>
     <true/>
+    <key>SUFeedURL</key>
+    <string>https://releases.devonshirelabs.io/doorstop/appcast.xml</string>
+    <key>SUPublicEDKey</key>
+    <string>IjMo+9XCSm02G36XV0yzyK3WtDGqHAZa1mfCASaHMBE=</string>
+    <key>SUEnableAutomaticChecks</key>
+    <true/>
+    <key>SUAutomaticallyUpdate</key>
+    <true/>
+    <key>SUScheduledCheckInterval</key>
+    <integer>3600</integer>
     <key>NSHighResolutionCapable</key>
     <true/>
     <key>NSLocationUsageDescription</key>
