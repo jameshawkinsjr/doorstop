@@ -54,8 +54,10 @@ enum MakeIcon {
         )
     }
 
+    /// A closed door in its frame, drawn flat to the Devonshire Labs icon style
+    /// (devonshire-labs/docs/app-icon-style.md). Drawn by hand: SF Symbols may not be used in app icons.
     static func drawIcon() {
-        // Background tile on Apple's standard 824pt grid, with a soft drop shadow.
+        // Background tile on Apple's standard 824pt grid, one flat colour, with a soft drop shadow.
         let tile = NSBezierPath(roundedRect: NSRect(x: 100, y: 100, width: 824, height: 824), xRadius: 185, yRadius: 185)
         NSGraphicsContext.saveGraphicsState()
         let shadow = NSShadow()
@@ -66,34 +68,15 @@ enum MakeIcon {
         color(0xF59E0B).setFill()
         tile.fill()
         NSGraphicsContext.restoreGraphicsState()
-        NSGradient(starting: color(0xFBBF24), ending: color(0xD97706))?.draw(in: tile, angle: -90)
 
-        // A door swung open towards us and held by a wedge, drawn by hand: SF Symbols may not be used in app icons.
-        func polygon(_ points: [(CGFloat, CGFloat)]) -> NSBezierPath {
-            let path = NSBezierPath()
-            path.move(to: NSPoint(x: points[0].0, y: points[0].1))
-            for p in points.dropFirst() { path.line(to: NSPoint(x: p.0, y: p.1)) }
-            path.close()
-            return path
-        }
-        let doorway = NSBezierPath(roundedRect: NSRect(x: 470, y: 250, width: 300, height: 520), xRadius: 24, yRadius: 24)
-        let door = polygon([(470, 250), (470, 770), (320, 830), (320, 190)])
-        let wedge = polygon([(250, 150), (380, 150), (250, 210)])
-
-        NSGraphicsContext.saveGraphicsState()
-        let doorShadow = NSShadow()
-        doorShadow.shadowColor = NSColor(srgbRed: 0.45, green: 0.2, blue: 0, alpha: 0.35)
-        doorShadow.shadowOffset = NSSize(width: 0, height: -14)
-        doorShadow.shadowBlurRadius = 22
-        doorShadow.set()
+        let door = NSRect(x: 367, y: 225, width: 290, height: 540)
+        // The frame: round at the top, standing on the same floor as the door.
         color(0x7C2D12).setFill()
-        doorway.fill()
-        wedge.fill()
+        NSBezierPath(roundedRect: NSRect(x: door.minX - 34, y: door.minY, width: door.width + 68, height: door.height + 34), xRadius: 48, yRadius: 48).fill()
+        NSRect(x: door.minX - 34, y: door.minY, width: door.width + 68, height: 48).fill()
         NSColor.white.setFill()
-        door.fill()
-        NSGraphicsContext.restoreGraphicsState()
-
-        color(0xD97706).setFill()
-        NSBezierPath(ovalIn: NSRect(x: 340, y: 482, width: 36, height: 36)).fill()  // knob
+        NSBezierPath(roundedRect: door, xRadius: 26, yRadius: 26).fill()
+        color(0x7C2D12).setFill()
+        NSBezierPath(ovalIn: NSRect(x: 590, y: 471, width: 48, height: 48)).fill()  // knob
     }
 }
