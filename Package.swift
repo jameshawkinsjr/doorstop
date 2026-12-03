@@ -4,11 +4,11 @@ import PackageDescription
 let package = Package(
     name: "Doorstop",
     platforms: [.macOS(.v13)],
+    dependencies: [
+        .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.10.1"),
+    ],
     targets: [
-        // Finding and verifying updates, without AppKit, so `swift test` can cover it.
-        .target(name: "DoorstopCore", path: "Sources/DoorstopCore"),
-        .executableTarget(name: "Doorstop", dependencies: ["DoorstopCore"], path: "Sources/Doorstop"),
+        .executableTarget(name: "Doorstop", dependencies: [.product(name: "Sparkle", package: "Sparkle")], path: "Sources/Doorstop"),
         .testTarget(name: "DoorstopTests", dependencies: ["Doorstop"], path: "Tests/DoorstopTests"),
-        .testTarget(name: "DoorstopCoreTests", dependencies: ["DoorstopCore"], path: "Tests/DoorstopCoreTests"),
     ]
 )
