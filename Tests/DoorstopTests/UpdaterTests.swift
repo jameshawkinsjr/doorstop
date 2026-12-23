@@ -4,12 +4,6 @@ import Sparkle
 import Testing
 @testable import Doorstop
 
-private let now = Date(timeIntervalSinceReferenceDate: 0)
-
-private func after(_ event: Updater.Event, from state: UpdateState = .idle) -> UpdateState {
-    Updater.state(state, after: event, at: now)
-}
-
 // The test runner isn't a built Doorstop.app, so Sparkle never starts and nothing can change that.
 @MainActor @Test func notABuiltAppIsUnsupported() {
     let updater = Updater()
@@ -18,35 +12,19 @@ private func after(_ event: Updater.Event, from state: UpdateState = .idle) -> U
     #expect(updater.state == .unsupported)
 }
 
-@Test func startedIsIdle() {
-    #expect(after(.started, from: .unsupported) == .idle)
-}
-
-@Test func checkingShowsUntilTheCycleEnds() {
-    #expect(after(.checking) == .checking)
-    #expect(after(.finished(nil), from: .checking) == .idle)
+@Test func sparkleErrorsBecomeOutcomes() {
+    #expect(Updater.outcome(nil) == .finished)
     let noUpdate = NSError(domain: SUSparkleErrorDomain, code: Int(SUError.noUpdateError.rawValue))
-    #expect(after(.finished(noUpdate), from: .checking) == .upToDate(checkedAt: now))
-}
-
-@Test func updateFoundIsAvailable() {
-    #expect(after(.found("1.2")) == .available(latest: "1.2"))
-    // Dismissing Sparkle's window ends the cycle without an error; the update is still there.
-    #expect(after(.finished(nil), from: .available(latest: "1.2")) == .available(latest: "1.2"))
-}
-
-@Test func installHeldBackIsWaiting() {
-    #expect(after(.held("1.2"), from: .available(latest: "1.2")) == .waiting(latest: "1.2"))
-    #expect(after(.installing("1.2"), from: .waiting(latest: "1.2")) == .installing(latest: "1.2"))
-}
-
-@Test func cancelledInstallKeepsTheUpdate() {
+    #expect(Updater.outcome(noUpdate) == .noUpdate)
     let cancelled = NSError(domain: SUSparkleErrorDomain, code: Int(SUError.installationCanceledError.rawValue))
-    #expect(after(.finished(cancelled), from: .installing(latest: "1.2")) == .available(latest: "1.2"))
+    #expect(Updater.outcome(cancelled) == .installDeclined)
 }
 
-@Test func checkFailedShowsTheError() {
+@Test func otherErrorsFailWithTheirText() {
     let offline = NSError(domain: NSURLErrorDomain, code: NSURLErrorNotConnectedToInternet,
                           userInfo: [NSLocalizedDescriptionKey: "The Internet connection appears to be offline."])
-    #expect(after(.finished(offline), from: .checking) == .failed(message: "The Internet connection appears to be offline."))
+    #expect(Updater.outcome(offline) == .failed(message: "The Internet connection appears to be offline."))
+    // Another domain can share Sparkle's codes, so the code alone doesn't count as no update.
+    let shared = NSError(domain: NSURLErrorDomain, code: Int(SUError.noUpdateError.rawValue))
+    #expect(Updater.outcome(shared) == .failed(message: shared.localizedDescription))
 }

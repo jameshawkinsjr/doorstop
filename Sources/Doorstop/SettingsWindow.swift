@@ -9,8 +9,6 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, Obse
     static let general = "general"
 
     @Published var tab = general
-    /// The login item's switch. It changes only once macOS has made the change, so a failure leaves it where it was.
-    @Published private(set) var launchAtLogin = LoginItem.isEnabled
     private let presence: AppPresence
     /// Kept for its view's table, whose data source and actions it is.
     private let rules: RulesViewController
@@ -46,7 +44,6 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, Obse
     /// Shows the window on General, as "Settings…" does wherever it was left.
     func show() {
         tab = Self.general
-        launchAtLogin = LoginItem.isEnabled  // it may have changed in System Settings
         presence.windowOpened()
         NSApp.activate(ignoringOtherApps: true)
         showWindow(nil)
@@ -54,19 +51,6 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, Obse
 
     func windowWillClose(_ notification: Notification) {
         presence.windowClosed()
-    }
-
-    fileprivate func setLaunchAtLogin(_ on: Bool) {
-        do {
-            try LoginItem.setEnabled(on)
-        } catch {
-            let alert = NSAlert()
-            alert.alertStyle = .warning
-            alert.messageText = "Couldn't change the login item setting."
-            alert.informativeText = error.localizedDescription
-            if let window { alert.beginSheetModal(for: window) }
-        }
-        launchAtLogin = LoginItem.isEnabled
     }
 }
 
@@ -111,14 +95,14 @@ private struct SettingsView: View {
     private var general: some View {
         GeneralSettings(
             app: "Doorstop",
-            launchAtLogin: Binding(get: { controller.launchAtLogin }, set: { controller.setLaunchAtLogin($0) }),
-            launchAtLoginHelp: "Starts when you log in, so your rules keep working after a restart.",
+            launchAtLogin: nil, launchAtLoginHelp: "Starts when you log in, so your rules keep working after a restart.",
+            managesLoginItem: true,
             showDockIcon: $presence.showDockIcon,
             showMenuBarIcon: $presence.showMenuBarIcon,
             updates: UpdateRows(
                 version: updater.label ?? "", state: updater.state,
                 automatic: $updater.automaticallyUpdates, beta: $updater.beta,
-                when: " when no session is running", waitFor: "the session ends",
+                when: " when no session is running, then reopens", waitFor: "the session ends",
                 checkNow: { updater.check() }
             )
         ) {}
