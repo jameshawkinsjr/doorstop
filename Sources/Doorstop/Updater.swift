@@ -85,6 +85,10 @@ final class Updater: NSObject, ObservableObject, SPUUpdaterDelegate {
         case .installing(let latest): return .installing(latest: latest)
         case .finished(let error?) where error.domain == SUSparkleErrorDomain && error.code == Int(SUError.noUpdateError.rawValue):
             return .upToDate(checkedAt: now)
+        // Cancelling the install at the quit prompt isn't a failure: the update is still there.
+        case .finished(let error?) where error.domain == SUSparkleErrorDomain && error.code == Int(SUError.installationCanceledError.rawValue):
+            if case .installing(let latest) = state { return .available(latest: latest) }
+            return state
         case .finished(let error?): return .failed(message: error.localizedDescription)
         // A cycle that ends quietly leaves what it found (an update dismissed in Sparkle's window stays available).
         case .finished(nil): return state == .checking ? .idle : state
