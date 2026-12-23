@@ -40,6 +40,11 @@ private func after(_ event: Updater.Event, from state: UpdateState = .idle) -> U
     #expect(after(.installing("1.2"), from: .waiting(latest: "1.2")) == .installing(latest: "1.2"))
 }
 
+@Test func cancelledInstallKeepsTheUpdate() {
+    let cancelled = NSError(domain: SUSparkleErrorDomain, code: Int(SUError.installationCanceledError.rawValue))
+    #expect(after(.finished(cancelled), from: .installing(latest: "1.2")) == .available(latest: "1.2"))
+}
+
 @Test func checkFailedShowsTheError() {
     let offline = NSError(domain: NSURLErrorDomain, code: NSURLErrorNotConnectedToInternet,
                           userInfo: [NSLocalizedDescriptionKey: "The Internet connection appears to be offline."])
