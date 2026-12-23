@@ -21,6 +21,11 @@ if [ -n "$(git status --porcelain)" ]; then
     exit 1
 fi
 
+if ! scripts/sync-kit.sh --check >&2; then
+    echo "Sources/DevonshireKit doesn't match the kit in $KIT. Bring that checkout up to date, run scripts/sync-kit.sh and commit the copy." >&2
+    exit 1
+fi
+
 VERSION="$(cat VERSION)"
 BUILD_NUMBER="$(git rev-list --count HEAD)"
 TAG="v$VERSION-$BUILD_NUMBER"

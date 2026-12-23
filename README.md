@@ -29,7 +29,7 @@ The window is built on the devonshire-labs UI kit, copied into `Sources/Devonshi
 
 The app updates itself with [Sparkle](https://sparkle-project.org) from `releases.devonshirelabs.io/doorstop/`. It checks every hour and installs a new build by itself (Doorstop restarts, or waits for a running session to end). The General tab has **Automatically update** (on by default; off means Sparkle asks first) with **Check now** (Sparkle's window), and **Get beta builds** (every merged change instead of only stable releases).
 
-`scripts/release.sh [notes]` publishes the committed code to the beta feed through the devonshire-labs release kit and tags the commit. Handoff runs it after every merge that changes the app.
+`scripts/release.sh [notes]` publishes the committed code to the beta feed through the devonshire-labs release kit and tags the commit. It first checks the kit copy is current (`scripts/sync-kit.sh --check`) and stops, asking you to run `scripts/sync-kit.sh` and commit, if it isn't. Handoff runs it after every merge that changes the app.
 
 ## License
 

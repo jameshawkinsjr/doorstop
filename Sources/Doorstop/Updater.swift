@@ -8,18 +8,12 @@ import Sparkle
 final class Updater: NSObject, ObservableObject, SPUUpdaterDelegate {
     private static let betaKey = "updates.beta"
 
-    /// What Sparkle reports; `state(_:after:at:)` turns each into the General tab's state.
-    /// `held` is a downloaded update whose install waits for `canInstall`.
-    enum Event {
-        case started, checking, found(String), held(String), installing(String), finished(NSError?)
-    }
-
     /// "1.0.0 (34)"; nil outside a built Doorstop.app (`swift run`), where Sparkle isn't started.
     let label: String? = {
         let bundle = Bundle.main
         guard bundle.bundleURL.pathExtension == "app" else { return nil }
-        let version = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
-        return "\(version) (\(bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"))"
+        return KitCopy.versionLabel(bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?",
+                                    build: bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String)
     }()
     /// Unsupported until Sparkle starts, which it only does in a built app.
     @Published private(set) var state = UpdateState.unsupported
@@ -56,15 +50,14 @@ final class Updater: NSObject, ObservableObject, SPUUpdaterDelegate {
     func start() {
         guard let controller else { return }
         controller.startUpdater()
-        state = Self.state(state, after: .started)
+        state = .idle
     }
 
     /// Sparkle's own "Check for Updates" window.
     func check() {
         guard let controller else { return }
-        // During a session (its update window open, a download, a held install) Sparkle starts no check;
-        // it only brings its window forward, so the state stays what it is.
-        if !controller.updater.sessionInProgress { state = Self.state(state, after: .checking) }
+        state = UpdateReducer.beforeCheck(state, canCheck: controller.updater.canCheckForUpdates,
+                                          sessionInProgress: controller.updater.sessionInProgress)
         controller.updater.checkForUpdates()
     }
 
@@ -72,27 +65,22 @@ final class Updater: NSObject, ObservableObject, SPUUpdaterDelegate {
     func installIfWaiting() {
         guard canInstall(), let waiting = waitingInstall else { return }
         waitingInstall = nil
-        state = Self.state(state, after: .installing(waiting.latest))
+        state = .installing(latest: waiting.latest)
         waiting.install()
     }
 
-    nonisolated static func state(_ state: UpdateState, after event: Event, at now: Date = Date()) -> UpdateState {
-        switch event {
-        case .started: return .idle
-        case .checking: return .checking
-        case .found(let latest): return .available(latest: latest)
-        case .held(let latest): return .waiting(latest: latest)
-        case .installing(let latest): return .installing(latest: latest)
-        case .finished(let error?) where error.domain == SUSparkleErrorDomain && error.code == Int(SUError.noUpdateError.rawValue):
-            return .upToDate(checkedAt: now)
+    /// Sparkle's error as the kit's outcome. Only Sparkle's own codes count: another domain can share one.
+    nonisolated static func outcome(_ error: NSError?) -> UpdateOutcome {
+        guard let error else { return .finished }
+        let sparkle = error.domain == SUSparkleErrorDomain
+        if sparkle && error.code == Int(SUError.noUpdateError.rawValue) { return .noUpdate }
         // Cancelling the install at the quit prompt isn't a failure: the update is still there.
-        case .finished(let error?) where error.domain == SUSparkleErrorDomain && error.code == Int(SUError.installationCanceledError.rawValue):
-            if case .installing(let latest) = state { return .available(latest: latest) }
-            return state
-        case .finished(let error?): return .failed(message: error.localizedDescription)
-        // A cycle that ends quietly leaves what it found (an update dismissed in Sparkle's window stays available).
-        case .finished(nil): return state == .checking ? .idle : state
-        }
+        if sparkle && error.code == Int(SUError.installationCanceledError.rawValue) { return .installDeclined }
+        return .failed(message: error.localizedDescription)
+    }
+
+    private static func latest(_ item: SUAppcastItem) -> String {
+        KitCopy.versionLabel(item.displayVersionString, build: item.versionString)
     }
 
     func allowedChannels(for updater: SPUUpdater) -> Set<String> {
@@ -100,22 +88,23 @@ final class Updater: NSObject, ObservableObject, SPUUpdaterDelegate {
     }
 
     func updater(_ updater: SPUUpdater, didFindValidUpdate item: SUAppcastItem) {
-        state = Self.state(state, after: .found(item.displayVersionString))
+        state = .available(latest: Self.latest(item))
     }
 
     func updater(_ updater: SPUUpdater, willInstallUpdate item: SUAppcastItem) {
-        state = Self.state(state, after: .installing(item.displayVersionString))
+        state = .installing(latest: Self.latest(item))
     }
 
     func updater(_ updater: SPUUpdater, didFinishUpdateCycleFor updateCheck: SPUUpdateCheck, error: (any Error)?) {
-        state = Self.state(state, after: .finished(error as NSError?))
+        state = UpdateReducer.afterCheck(Self.outcome(error as NSError?), was: state)
     }
 
     /// A menu-bar app rarely quits, so an update downloaded in the background installs (and
     /// Doorstop reopens) at once, or when the running session ends.
     func updater(_ updater: SPUUpdater, willInstallUpdateOnQuit item: SUAppcastItem, immediateInstallationBlock immediateInstallHandler: @escaping () -> Void) -> Bool {
-        waitingInstall = (item.displayVersionString, immediateInstallHandler)
-        state = Self.state(state, after: .held(item.displayVersionString))
+        let latest = Self.latest(item)
+        waitingInstall = (latest, immediateInstallHandler)
+        state = .waiting(latest: latest)
         installIfWaiting()
         return true
     }
