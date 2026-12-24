@@ -99,13 +99,22 @@ private struct SettingsView: View {
             managesLoginItem: true,
             showDockIcon: $presence.showDockIcon,
             showMenuBarIcon: $presence.showMenuBarIcon,
-            updates: UpdateRows(
-                version: updater.label ?? "", state: updater.state,
-                automatic: $updater.automaticallyUpdates, beta: $updater.beta,
-                when: " when no session is running, then reopens", waitFor: "the session ends",
-                checkNow: { updater.check() }
-            )
+            updates: updateRows
         ) {}
+    }
+
+    /// The General tab's update rows. A store build has none: the App Store updates the app.
+    private var updateRows: UpdateRows? {
+#if STORE_BUILD
+        nil
+#else
+        UpdateRows(
+            version: updater.label ?? "", state: updater.state,
+            automatic: $updater.automaticallyUpdates, beta: $updater.beta,
+            when: " when no session is running, then reopens", waitFor: "the session ends",
+            checkNow: { updater.check() }
+        )
+#endif
     }
 
     @ViewBuilder private var sessions: some View {
