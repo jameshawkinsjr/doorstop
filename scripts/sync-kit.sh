@@ -4,5 +4,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 KIT="${DEVONSHIRE_LABS_DIR:-$HOME/Projects/devonshire-labs}"
-"$KIT/kit/sync.sh" swift Sources/DevonshireKit "$@"
-exec "$KIT/kit/sync.sh" store scripts/store.sh "$@"
+# Both run, so --check lists everything that differs.
+status=0
+"$KIT/kit/sync.sh" swift Sources/DevonshireKit "$@" || status=$?
+"$KIT/kit/sync.sh" store scripts/store.sh "$@" || status=$?
+exit "$status"
