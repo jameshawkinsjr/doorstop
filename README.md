@@ -23,6 +23,8 @@ The app is ad-hoc signed, so the first time you open a copy from another Mac, ri
 
 `swift test` runs the tests for the keep-awake rules, the menu bar icon and its menu, and the update states the General tab shows. The version is in `VERSION`; the build number is the git commit count, and `build.sh` stamps both into the app.
 
+Pull requests run `swift test` on GitHub's macOS runner (`.github/workflows/ci.yml`).
+
 The window is built on the devonshire-labs UI kit, copied into `Sources/DevonshireKit` (never edit it there). `scripts/sync-kit.sh` copies the current kit in from `$DEVONSHIRE_LABS_DIR` (default `~/Projects/devonshire-labs`); `scripts/sync-kit.sh --check` lists what differs.
 
 ## Updates
