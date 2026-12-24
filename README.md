@@ -33,6 +33,10 @@ The app updates itself with [Sparkle](https://sparkle-project.org) from `release
 
 `scripts/release.sh [notes]` publishes the committed code to the beta feed through the devonshire-labs release kit and tags the commit. It first checks the kit copy is current (`scripts/sync-kit.sh --check`) and stops, asking you to run `scripts/sync-kit.sh` and commit, if it isn't. Handoff runs it after every merge that changes the app.
 
+## Mac App Store build
+
+`scripts/store.sh` builds, signs and packages the App Store version (with the settings in `store.conf`). It is the devonshire-labs kit's script, copied in by `scripts/sync-kit.sh`. Its build sets `STORE_BUILD=1`, which leaves out Sparkle and the updater: there are no update rows in Settings, and the App Store does the updating. Signing needs an Apple Distribution and an installer certificate and a provisioning profile at `Resources/embedded.provisionprofile`, none of which are in this repository. `Resources/Doorstop.entitlements` holds the sandbox entitlements.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).

@@ -1,3 +1,4 @@
+#if !STORE_BUILD
 import DevonshireKit
 import Foundation
 import Sparkle
@@ -28,3 +29,4 @@ import Testing
     let shared = NSError(domain: NSURLErrorDomain, code: Int(SUError.noUpdateError.rawValue))
     #expect(Updater.outcome(shared) == .failed(message: shared.localizedDescription))
 }
+#endif

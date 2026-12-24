@@ -1,3 +1,14 @@
+#if STORE_BUILD
+import AppKit
+
+/// A store build has no updater: the App Store updates Doorstop. These are the calls AppDelegate makes, doing nothing.
+@MainActor
+final class Updater: ObservableObject {
+    var canInstall: () -> Bool = { true }
+    func start() {}
+    func installIfWaiting() {}
+}
+#else
 import AppKit
 import DevonshireKit
 import Sparkle
@@ -109,3 +120,4 @@ final class Updater: NSObject, ObservableObject, SPUUpdaterDelegate {
         return true
     }
 }
+#endif
